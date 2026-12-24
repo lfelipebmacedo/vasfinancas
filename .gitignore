@@ -1,0 +1,7 @@
+node_modules/
+.firebase/
+.DS_Store
+dados.json
+firestore.rules
+.env
+.env.*

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vasfinanças</title>
+<meta name="description" content="Organizador financeiro do casal Felipe e Amanda com visão mensal, divisão 50/50, importação de faturas CSV, parcelas, contas fixas e sincronização híbrida.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Big+Shoulders+Display:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles/main.css?v=8">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="x" viewBox="0 0 100 100">
+    <path d="M37 22 27 4H73L63 22V37H78L96 27V73L78 63H63V78L73 96H27L37 78V63H22L4 73V27L22 37H37Z"/>
+    <path d="M45 14H55V45H86V55H55V86H45V55H14V45H45Z" style="fill:#fff;stroke:none"/>
+  </symbol>
+</svg>
+
+<header>
+  <div class="wrap">
+    <h1 class="brand"><svg class="cross"><use href="#x"/></svg>Vasfinanças</h1>
+    <div class="header-right">
+      <nav aria-label="Abas">
+        <a href="#resumo">Resumo</a>
+        <a href="#ano">Ano</a>
+        <a href="#lancamentos" id="nav-lanc">Lançamentos</a>
+        <a href="#parcelas">Parcelas</a>
+        <a href="#fixos">Contas e fixos</a>
+        <a href="#dados">Dados &amp; Sync</a>
+      </nav>
+      <button class="hdr-btn" id="hdr-login" type="button" hidden style="border-color:#ff4256">Entrar com Google</button>
+      <button class="hdr-btn" id="hdr-logout" type="button" hidden>Sair</button>
+      <a class="hdr-btn" href="#dados" id="sync-pill" title="Status do armazenamento">
+        <span class="dot" id="sync-dot"></span><span id="sync-text">Local</span>
+      </a>
+      <button class="hdr-btn" id="theme-btn" type="button" title="Alternar tema claro/escuro">Tema: Auto</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap monthbar">
+  <div class="months" id="months" role="group" aria-label="Mês da fatura"></div>
+</div>
+
+<div class="wrap subtabs-wrap" data-tab="resumo">
+  <div class="subtabs" id="resumo-subtabs" role="tablist" aria-label="Visão do resumo">
+    <button type="button" role="tab" data-sub="placar" aria-selected="true">Placar</button>
+    <button type="button" role="tab" data-sub="tipos" aria-selected="false">Por tipo</button>
+    <button type="button" role="tab" data-sub="cats" aria-selected="false">Categorias</button>
+  </div>
+</div>
+
+<div class="hero" data-tab="resumo" data-subpanel="placar">
+  <svg class="emblem" viewBox="0 0 100 100" role="img" aria-label="Cruz de Cristo"><use href="#x"/></svg>
+  <div class="wrap">
+    <div class="score">
+      <svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><use href="#x"/></svg>
+      <p class="label" id="h-label">Carregando os gastos…</p>
+      <p class="total" id="h-total"></p>
+      <span class="tag" id="h-tag"></span>
+      <p class="note" id="h-note"></p>
+      <div class="pay">
+        <p><span class="label">Total do mês</span><b id="h-mes"></b></p>
+        <p><span class="label">Já pago</span><b id="h-pago"></b></p>
+      </div>
+      <p class="note" id="h-fora"></p>
+      <p class="alert" id="h-miss"></p>
+      <p class="actions" style="margin:10px 0 0">
+        <button class="btn" id="h-pay" type="button" disabled>Marcar mês como pago</button>
+        <button class="btn alt" id="h-undo" type="button" hidden>Desfazer mês pago</button>
+        <button class="btn red" id="h-add-tx" type="button">+ Lançamento</button>
+        <a class="btn alt" href="#fixos">Contas da casa</a>
+      </p>
+      <p class="note" id="h-paid" role="status"></p>
+      <div class="versus">
+        <div><p class="label">Felipe paga</p><p class="n" id="h-f"></p></div>
+        <div class="x" aria-hidden="true">×</div>
+        <div class="r"><p class="label">Amanda paga</p><p class="n" id="h-a"></p></div>
+      </div>
+      <div class="split" id="h-split" aria-hidden="true"></div>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <!-- RESUMO -->
+  <section data-tab="resumo" id="resumo-details">
+    <h2 class="desk-only"><svg class="cross"><use href="#x"/></svg>Detalhes do mês</h2>
+    <div class="two">
+      <div class="card" data-subpanel="tipos">
+        <h3>Por tipo no mês</h3>
+        <div class="scroll"><table><tbody id="types"></tbody></table></div>
+      </div>
+      <div class="card" data-subpanel="cats">
+        <h3>Compras no cartão por categoria</h3>
+        <div class="bars" id="cats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANO -->
+  <section data-tab="ano" hidden>
+    <h2><svg class="cross"><use href="#x"/></svg>Visão do ano</h2>
+    <div class="card">
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="chart"></div>
+      <p class="tip" id="tip">Toque em um mês para escolher; os detalhes ficam na aba Resumo. Meses mais claros são previsão, com dados incompletos. O total já desconta estornos.</p>
+    </div>
+  </section>
+
+  <!-- LANÇAMENTOS -->
+  <section data-tab="lancamentos" hidden>
+    <div class="sec-head">
+      <h2><svg class="cross"><use href="#x"/></svg>Lançamentos</h2>
+      <div class="actions" style="margin:0">
+        <button class="btn red" id="btn-new-tx" type="button">+ Novo lançamento</button>
+        <a class="btn alt" href="#dados">Importar fatura CSV</a>
+      </div>
+    </div>
+
+    <div class="card" id="classificar">
+      <h3 id="class-title">Falta classificar</h3>
+      <p class="note" id="class-empty" style="margin:0">Nada para classificar. Compras novas importadas de uma fatura aparecem aqui para você marcar Meu, Amanda ou 50/50. Para trocar uma já classificada, use a coluna De quem abaixo.</p>
+      <p class="alert" id="class-msg" role="status"></p>
+      <div class="list scroll" id="class-wrap" hidden>
+        <table>
+          <thead><tr><th>Data</th><th>Lançamento</th><th class="n">Valor</th><th>De quem é</th></tr></thead>
+          <tbody id="class-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="filters">
+        <label>Mês<select id="f-mes"></select></label>
+        <label>De quem<select id="f-pessoa"></select></label>
+        <label>Tipo<select id="f-tipo"></select></label>
+        <label>Categoria<select id="f-cat"></select></label>
+        <label>Cartão<select id="f-cartao"></select></label>
+        <label>Situação<select id="f-sit"><option value="">Todas</option><option value="falta">A pagar</option><option value="pago">Pagos</option></select></label>
+        <label>Buscar<input id="f-q" type="search" placeholder="Ex.: uber, iFood"></label>
+      </div>
+      <label style="max-width:240px;margin-top:12px">Data dos pagamentos que você marcar<input id="pay-date" type="date"></label>
+      <p class="alert" id="db-msg" role="status"></p>
+      <div class="actions">
+        <p class="sum" id="sum" aria-live="polite"></p>
+        <button class="btn" id="dl" type="button">Baixar CSV</button>
+        <button class="btn alt" id="copy" type="button">Copiar para planilha</button>
+        <button class="btn alt" id="clear" type="button">Limpar filtros</button>
+      </div>
+      <p class="note" id="msg" role="status"></p>
+      <div class="list scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Lançamento</th>
+              <th>De quem</th>
+              <th>Tipo</th>
+              <th>Categoria</th>
+              <th class="n">Valor</th>
+              <th>Pagamento / Ações</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="orphans" hidden>
+      <h3>Pagamentos sem lançamento correspondente</h3>
+      <p class="note" style="margin:0 0 10px">O lançamento mudou de nome ou valor depois que você o marcou. Marque o lançamento novo e remova o registro antigo.</p>
+      <div class="scroll"><table><tbody id="orphan-rows"></tbody></table></div>
+    </div>
+
+    <div class="card">
+      <h3>Resumir o filtro</h3>
+      <label style="max-width:240px">Agrupar por
+        <select id="g">
+          <option value="cat">Categoria</option>
+          <option value="pessoa">De quem</option>
+          <option value="tipo">Tipo</option>
+          <option value="nome">Estabelecimento</option>
+          <option value="mes">Mês</option>
+          <option value="cartao">Cartão</option>
+        </select>
+      </label>
+      <div class="list scroll" style="margin-top:12px">
+        <table>
+          <thead><tr><th>Grupo</th><th class="n">Itens</th><th class="n">Total</th></tr></thead>
+          <tbody id="groups"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARCELAS -->
+  <section data-tab="parcelas" hidden>
+    <h2><svg class="cross"><use href="#x"/></svg>Parcelas</h2>
+    <div class="two">
+      <div class="card"><h3>Empréstimo</h3><div id="loan"></div></div>
+      <div class="card">
+        <h3>Quanto as parcelas liberam</h3>
+        <p class="note" style="margin:0 0 10px">Compras parceladas que terminam em cada mês. É o valor mensal que deixa de ser cobrado depois.</p>
+        <div class="scroll list" style="max-height:220px"><table><tbody id="free"></tbody></table></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 id="p-title">Compras parceladas</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Compra</th>
+              <th>De quem</th>
+              <th>Parcela</th>
+              <th class="n">Por mês</th>
+              <th class="n">Falta depois do mês</th>
+              <th>Termina</th>
+              <th>Pagamento</th>
+            </tr>
+          </thead>
+          <tbody id="plist"></tbody>
+          <tfoot id="pfoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTAS E FIXOS -->
+  <section data-tab="fixos" hidden>
+    <h2><svg class="cross"><use href="#x"/></svg>Contas e fixos</h2>
+    <div class="card" id="contas">
+      <h3>Adicionar conta da casa</h3>
+      <form class="form" id="cf">
+        <label>Conta
+          <select id="c-nome">
+            <option>Gás</option>
+            <option>Luz</option>
+            <option>Condomínio</option>
+            <option>Empréstimo do Apartamento</option>
+            <option>Ajuda Mãe</option>
+          </select>
+        </label>
+        <label>Pagar no mês<select id="c-mes"></select></label>
+        <label>Qual conta<select id="c-ref"></select></label>
+        <label>Valor (R$)<input id="c-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+        <label>Quem paga
+          <select id="c-pessoa">
+            <option value="">Escolha</option>
+            <option selected>Amanda</option>
+            <option>Felipe</option>
+            <option>Dividido</option>
+          </select>
+        </label>
+        <button class="btn" id="c-save" type="submit">Salvar conta</button>
+      </form>
+      <p class="note" id="c-msg" role="status">Para lançar a conta esquecida, escolha a atrasada em Qual conta. Lançar de novo a mesma conta substitui o valor.</p>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <h3>Assinaturas previstas</h3>
+        <div class="scroll"><table><tbody id="subs"></tbody></table></div>
+        <form class="form" id="sf" style="margin-top:14px">
+          <label>Nova assinatura<input id="s-nome" placeholder="Ex.: Netflix" autocomplete="off"></label>
+          <label>Valor (R$)<input id="s-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+          <label>Quem paga
+            <select id="s-pessoa">
+              <option value="Dividido">Dividido</option>
+              <option value="Felipe">Felipe</option>
+              <option value="Amanda">Amanda</option>
+            </select>
+          </label>
+          <label>Cartão<input id="s-cartao" value="Nubank"></label>
+          <button class="btn" type="submit">Adicionar</button>
+        </form>
+        <p class="note" id="s-msg" role="status">As assinaturas previstas podem ser lançadas automaticamente ao criar novos meses.</p>
+      </div>
+
+      <div class="card">
+        <h3>Contas da casa no mês</h3>
+        <div class="scroll"><table><tbody id="house"></tbody></table></div>
+        <p class="note" id="house-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- DADOS & SYNC -->
+  <section data-tab="dados" hidden>
+    <h2><svg class="cross"><use href="#x"/></svg>Dados, Importação &amp; Sync</h2>
+
+    <!-- Importar CSV -->
+    <div class="card">
+      <h3>Importar fatura CSV (Nubank, Mercado Pago, Itaú, Banco do Brasil)</h3>
+      <p class="note" style="margin:0 0 12px">Aceita CSVs de <strong>Nubank</strong>, <strong>Mercado Pago</strong>, <strong>Itaú</strong> e <strong>Banco do Brasil</strong> (UTF-8 ou Windows-1252, vírgula ou ponto-e-vírgula, com detecção de parcelas e duplicatas).</p>
+      <div class="form">
+        <label>Arquivo CSV<input id="csv-file" type="file" accept=".csv,text/csv"></label>
+        <label>Mês da fatura<select id="csv-mes"></select></label>
+        <label>Banco / Cartão
+          <select id="csv-cartao">
+            <option value="Nubank">Nubank</option>
+            <option value="Mercado Pago">Mercado Pago</option>
+            <option value="Itaú">Itaú</option>
+            <option value="Banco do Brasil">Banco do Brasil</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions" style="margin:10px 0 4px">
+        <label class="check-label"><input type="checkbox" id="csv-project" checked>Projetar automaticamente parcelas futuras (quando houver "Parcela X/Y")</label>
+        <label class="check-label"><input type="checkbox" id="csv-mark-fatura" checked>Marcar mês como "Fatura" (em vez de Previsão)</label>
+        <label class="check-label"><input type="checkbox" id="csv-invert">Inverter sinais (use se o extrato exportou gastos como negativos)</label>
+      </div>
+      <p class="note" id="csv-msg" role="status"></p>
+
+      <div id="csv-preview-wrap" hidden style="margin-top:12px">
+        <div class="actions" style="margin:0 0 10px">
+          <button class="btn red" id="csv-confirm" type="button">Importar selecionados</button>
+          <button class="btn alt" id="csv-cancel" type="button">Cancelar</button>
+        </div>
+        <div class="list scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Importar</th>
+                <th>Data</th>
+                <th>Lançamento</th>
+                <th>De quem</th>
+                <th>Categoria</th>
+                <th>Tipo</th>
+                <th class="n">Valor</th>
+              </tr>
+            </thead>
+            <tbody id="csv-preview-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="two">
+      <!-- Gerenciar Meses -->
+      <div class="card">
+        <h3>Gerenciar meses</h3>
+        <form class="form" id="mf">
+          <label>Novo mês (ex.: jan/28)<input id="m-new-mes" placeholder="jan/28" maxlength="6" autocomplete="off"></label>
+          <label>Situação
+            <select id="m-new-sit">
+              <option value="Previsão">Previsão</option>
+              <option value="Fatura">Fatura</option>
+            </select>
+          </label>
+          <button class="btn" type="submit">Criar mês</button>
+        </form>
+        <div style="margin-top:8px">
+          <label class="check-label"><input type="checkbox" id="m-copy-subs" checked>Lançar assinaturas previstas automaticamente neste mês</label>
+        </div>
+        <p class="note" id="m-msg" role="status"></p>
+        <div class="list scroll" style="max-height:240px;margin-top:12px">
+          <table>
+            <thead><tr><th>Mês</th><th>Situação</th><th>Ação</th></tr></thead>
+            <tbody id="m-list"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Backup JSON -->
+      <div class="card">
+        <h3>Backup e restauração (JSON)</h3>
+        <p class="note" style="margin:0 0 12px">Exporte todos os seus registros (pagamentos, contas, classificações, lançamentos novos e meses) para guardar ou transferir de dispositivo.</p>
+        <div class="actions" style="margin-top:0">
+          <button class="btn" id="bk-export" type="button">Baixar backup JSON</button>
+          <label class="btn alt" style="display:inline-block;cursor:pointer">
+            Restaurar JSON
+            <input id="bk-import-file" type="file" accept=".json,application/json" hidden>
+          </label>
+        </div>
+        <label class="check-label" style="margin-bottom:10px"><input type="checkbox" id="bk-merge">Mesclar com os dados atuais (em vez de substituir)</label>
+        <div>
+          <button class="mini danger" id="bk-reset" type="button">Limpar alterações locais (voltar ao dados.json)</button>
+        </div>
+        <p class="note" id="bk-msg" role="status"></p>
+      </div>
+    </div>
+
+    <!-- Sincronização Firebase Gratuita -->
+    <div class="card">
+      <h3>Sincronização na nuvem (Firebase Spark — Gratuito)</h3>
+      <p class="note" id="fb-status" style="margin:0 0 10px"></p>
+      <p class="note" style="margin:0 0 10px">Para usar sincronizado entre o celular do Felipe e da Amanda sem pagar nada, crie um projeto gratuito no <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase Console</a>, ative o <strong>Firestore Database</strong> e cole abaixo o JSON de configuração do app Web:</p>
+      <label>Configuração Firebase (JSON)
+        <textarea id="fb-config" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+      </label>
+      <div class="actions">
+        <button class="btn" id="fb-connect" type="button">Conectar Firebase</button>
+        <button class="btn alt" id="fb-google" type="button" hidden>Entrar com Google</button>
+        <button class="btn alt" id="fb-push" type="button" hidden>Enviar dados locais para a nuvem</button>
+        <label class="btn alt" id="fb-seed-label" hidden style="cursor:pointer">
+          Importar dados.json para nuvem
+          <input id="fb-seed-file" type="file" accept=".json,application/json" hidden>
+        </label>
+        <button class="btn alt" id="fb-disconnect" type="button" hidden>Desconectar (voltar ao local)</button>
+      </div>
+      <p class="note" id="fb-msg" role="status"></p>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;font-weight:600;font-size:14px">Regras de segurança recomendadas no Firestore (restringir ao casal)</summary>
+        <pre class="rules">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email in [
+          "email.felipe@gmail.com",
+          "email.amanda@gmail.com"
+        ];
+    }
+  }
+}</pre>
+      </details>
+    </div>
+  </section>
+</main>
+
+<!-- Modal Novo / Editar Lançamento -->
+<dialog id="tx-dialog" aria-labelledby="tx-title">
+  <div class="dialog-head">
+    <h3 id="tx-title" style="margin:0">Novo lançamento</h3>
+    <button class="mini" id="tx-close" type="button" aria-label="Fechar">✕</button>
+  </div>
+  <form id="tx-form">
+    <div class="dialog-grid">
+      <label>Mês da fatura<select id="tx-mes" required></select></label>
+      <label>Data da compra<input id="tx-data" type="date"></label>
+      <label style="grid-column:1/-1">Descrição / Estabelecimento<input id="tx-nome" required placeholder="Ex.: Supermercado Zona Sul" autocomplete="off"></label>
+      <label>Valor (R$)<input id="tx-valor" inputmode="decimal" required placeholder="0,00" autocomplete="off"></label>
+      <label>De quem
+        <select id="tx-pessoa">
+          <option value="Dividido">Dividido (50/50)</option>
+          <option value="Felipe">Felipe</option>
+          <option value="Amanda">Amanda</option>
+          <option value="A classificar">A classificar</option>
+        </select>
+      </label>
+      <label>Tipo
+        <select id="tx-tipo">
+          <option value="Avulso">Avulso</option>
+          <option value="Parcela">Parcela</option>
+          <option value="Assinatura">Assinatura</option>
+          <option value="Conta da casa">Conta da casa</option>
+          <option value="Empréstimo">Empréstimo</option>
+          <option value="Estorno">Estorno</option>
+        </select>
+      </label>
+      <label>Categoria<select id="tx-cat"></select></label>
+      <label>Cartão<input id="tx-cartao" value="Nubank" list="cartoes-list"></label>
+    </div>
+
+    <div id="tx-parcelas-wrap" hidden style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+      <div class="dialog-grid">
+        <label>Parcela atual<input id="tx-parcela-atual" type="number" min="1" max="48" value="1"></label>
+        <label>Total de parcelas<input id="tx-parcela-total" type="number" min="2" max="48" value="2"></label>
+      </div>
+      <label class="check-label" style="margin-top:8px">
+        <input type="checkbox" id="tx-gerar-futuras" checked>
+        Gerar automaticamente as parcelas restantes nos próximos meses
+      </label>
+    </div>
+
+    <p class="alert" id="tx-msg" role="status"></p>
+    <div class="actions" style="margin-bottom:0">
+      <button class="btn red" id="tx-save" type="submit">Salvar</button>
+      <button class="btn alt" id="tx-cancel" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="cartoes-list">
+  <option value="Nubank"></option>
+  <option value="Mercado Pago"></option>
+  <option value="Itaú"></option>
+  <option value="Banco do Brasil"></option>
+  <option value="Pix / Débito"></option>
+</datalist>
+
+<!-- Tela de Login (Acesso restrito ao casal) -->
+<div class="auth-gate" id="auth-gate" hidden>
+  <div class="auth-box">
+    <svg class="cross"><use href="#x"/></svg>
+    <h2>Vasfinanças</h2>
+    <p class="label" id="auth-sub">Acesso restrito — Felipe &amp; Amanda</p>
+    <p class="note" id="auth-status">Verificando sessão…</p>
+    <div class="actions">
+      <button class="btn red" id="auth-google" type="button">Entrar com Google</button>
+      <button class="btn alt" id="auth-switch" type="button" hidden>Trocar conta</button>
+    </div>
+    <p class="alert" id="auth-err" role="status"></p>
+    <p class="note" id="auth-local-wrap" hidden style="margin-top:14px">
+      <button class="mini" id="auth-local" type="button">Continuar offline (somente local)</button>
+    </p>
+  </div>
+</div>
+
+<!-- Barra de abas fixa no mobile -->
+<nav class="mobile-tabs" aria-label="Abas mobile">
+  <a href="#resumo" data-nav="resumo"><svg class="mt-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg><span>Resumo</span></a>
+  <a href="#ano" data-nav="ano"><svg class="mt-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Ano</span></a>
+  <a href="#lancamentos" data-nav="lancamentos" id="mnav-lanc"><svg class="mt-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg><span>Lanç.</span></a>
+  <a href="#parcelas" data-nav="parcelas"><svg class="mt-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2 0v9h9c-.47-4.72-4.28-8.53-9-9zm0 11v9c4.72-.47 8.53-4.28 9-9h-9z"/></svg><span>Parcelas</span></a>
+  <a href="#fixos" data-nav="fixos"><svg class="mt-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Fixos</span></a>
+  <a href="#dados" data-nav="dados"><svg class="mt-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg><span>Dados</span></a>
+</nav>
+
+<footer>
+  <div class="wrap">
+    <p id="foot"></p>
+    <p>Página pessoal, sem vínculo com o Club de Regatas Vasco da Gama.</p>
+  </div>
+</footer>
+
+<script type="module" src="./src/app.js?v=8"></script>
+</body>
+</html>

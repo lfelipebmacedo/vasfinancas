@@ -1,0 +1,17 @@
+{
+  "name": "Vasfinanças",
+  "short_name": "Vasfinanças",
+  "description": "Organizador financeiro do casal Felipe e Amanda",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0b0b",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

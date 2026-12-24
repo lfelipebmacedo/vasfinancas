@@ -1,0 +1,11 @@
+{
+  "name": "vasfinancas",
+  "version": "1.0.0",
+  "description": "Organizador financeiro do casal (Felipe & Amanda) com identidade Vasco da Gama e armazenamento híbrido (Local + Firebase).",
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 4173",
+    "test": "node --test tests/*.test.js",
+    "deploy": "npx firebase-tools deploy --only hosting"
+  }
+}
