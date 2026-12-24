@@ -1,46 +1,116 @@
 # Vasfinanças
 
-Organizador financeiro pessoal do casal (**Felipe & Amanda**) com identidade visual inspirada no **Vasco da Gama**, arquitetura modular sem dependências de build, suporte a **PWA** e armazenamento **híbrido gratuito** (100% local no navegador de imediato + sincronização opcional via Firebase Spark).
+Organizador financeiro pessoal para **casais**, construído com **HTML + CSS + Vanilla JavaScript (ES Modules)** sem dependências de build, suporte a **PWA** (instalável no celular) e armazenamento **híbrido gratuito** — funciona 100% local no navegador de imediato e sincroniza em tempo real entre dois dispositivos via **Firebase Spark (R$ 0)**.
+
+> Identidade visual inspirada no **Vasco da Gama** (com suporte a tema claro, escuro e automático).
+
+---
 
 ## Recursos
 
-- **Resumo mensal**: total a pagar, já pago, divisão automática **Felipe × Amanda** (50/50 nos lançamentos divididos), alertas de contas da casa pendentes/atrasadas, marcação de mês quitado e detalhamento por tipo e categoria.
-- **Visão anual**: gráfico de barras empilhadas por tipo de gasto em todos os meses cadastrados.
-- **Lançamentos**:
-  - Fila **"Falta classificar"** com sugestão baseada no histórico da loja.
-  - Filtros combináveis, busca textual, agrupamento dinâmico, marcação individual de pagamento e detecção de pagamentos órfãos.
+- **Resumo mensal:** total a pagar, valor já pago, divisão automática **50/50** nos lançamentos compartilhados, alertas de contas da casa pendentes, marcação de mês quitado e detalhamento por tipo e categoria.
+- **Visão anual:** gráfico de barras empilhadas por tipo de gasto em todos os meses cadastrados, diferenciando faturas fechadas/abertas de previsões futuras.
+- **Lançamentos:**
+  - Fila **"Falta classificar"** com sugestão automática baseada no histórico do estabelecimento.
+  - Filtros combináveis (mês, pessoa, tipo, categoria, cartão, situação), busca textual, agrupamento dinâmico e marcação individual de pagamento.
   - **Criar, editar e excluir** qualquer lançamento diretamente na tela (com geração automática de parcelas futuras).
-  - **Download de CSV nativo** e **Copiar para planilha** (TSV).
-- **Parcelas**: acompanhamento do empréstimo, projeção de quanto libera por mês ao encerrar parcelamentos e controle de cada parcela.
-- **Contas e fixos**: contas da casa (do mês ou atrasadas) e gerenciamento completo de assinaturas previstas.
-- **Dados & Sync**:
-  - **Importador de fatura CSV** (Nubank `date,title,amount` e planilhas BR separadas por `;`), com detecção de duplicatas, categorização automática e projeção de parcelas futuras.
-  - **Gerenciador de meses** para adicionar meses além de `dez/27` e alternar entre `Previsão` e `Fatura`.
-  - **Backup e restauração JSON**.
-  - **Sincronização na nuvem (Firebase Spark gratuito)** plug-and-play.
+  - **Exportação CSV** e **Copiar para planilha** (TSV).
+- **Parcelas:** acompanhamento de empréstimos, projeção mensal de quanto será liberado conforme os parcelamentos terminam e controle individual de parcelas.
+- **Contas e fixos:** controle de contas da casa (do mês ou atrasadas) e gerenciamento de assinaturas previstas.
+- **Importador de fatura CSV multi-banco:** suporte a **Nubank**, **Mercado Pago**, **Itaú** e **Banco do Brasil** (UTF-8 ou Windows-1252, `,` ou `;`), com detecção de duplicatas, categorização automática e projeção de parcelas futuras.
+- **Dados & Sync:** gerenciador de meses, backup/restauração em JSON e sincronização opcional na nuvem com login Google restrito aos e-mails do casal.
 
-## Como rodar localmente
+---
+
+## Stack & Arquitetura
+
+- **Frontend:** HTML5, CSS3, JavaScript (ES Modules) — **zero bundlers ou frameworks**.
+- **Testes:** `node:test` + `node:assert/strict` (nativo do Node.js, sem `node_modules`).
+- **Offline / Mobile:** PWA com `manifest.json` e Service Worker (`sw.js`).
+- **Backend opcional (R$ 0):** Firebase Authentication (Google), Cloud Firestore e Firebase Hosting (plano Spark).
+- **CI/CD:** GitHub Actions (`.github/workflows/deploy.yml`) executando testes automatizados e deploy no Firebase Hosting.
+
+---
+
+## Como usar (Fork, Configuração e Deploy)
+
+### 1. Faça o Fork e clone o repositório
+
+Clique em **Fork** no topo do repositório e clone a sua cópia:
 
 ```bash
+git clone https://github.com/SEU-USUARIO/vasfinancas.git
+cd vasfinancas
+```
+
+### 2. Rode localmente e valide os testes
+
+```bash
+# Rodar os testes automatizados (Node.js 20+)
+npm test
+
+# Subir servidor local em http://localhost:4173
 npm run dev
 ```
 
-Depois abra `http://localhost:4173` no navegador.
+Sem configurar nada no Firebase, o app já funciona **100% offline/local** salvando tudo no `localStorage` do navegador.
 
-Para rodar os testes automatizados:
+### 3. Personalize para o seu casal (opcional)
 
-```bash
-npm test
-```
+Para trocar os nomes das pessoas e as contas da casa padrão, ajuste:
+- `src/utils.js` (`DONOS` e `CONTAS_CASA`)
+- `src/engine.js` (cálculo de divisão por pessoa)
+- `index.html` (rótulos exibidos na interface)
 
-## Publicação gratuita (R$ 0)
-
-Como o projeto é 100% estático (HTML + CSS + ES Modules), você pode publicar de graça no **GitHub Pages**, **Vercel** ou **Cloudflare Pages** sem nenhum passo de build — basta apontar para a raiz do repositório.
-
-## Como ativar a sincronização gratuita entre Felipe e Amanda (Firebase Spark)
+### 4. Configure a sincronização gratuita na nuvem (Firebase Spark)
 
 1. Acesse [console.firebase.google.com](https://console.firebase.google.com) e crie um projeto no plano **Spark (gratuito, sem cartão)**.
-2. No menu lateral, ative **Firestore Database** (modo produção) e **Authentication → Sign-in method → Google**.
-3. Em **Firestore → Regras**, restrinja o acesso apenas aos e-mails de vocês dois (o modelo pronto está na aba **Dados & Sync** do próprio app).
-4. Em **Configurações do projeto → Seus apps → Web**, copie o objeto `firebaseConfig`.
-5. No Vasfinanças, abra **Dados & Sync**, cole o JSON e clique em **Conectar Firebase** → **Entrar com Google** → **Enviar dados locais para a nuvem**.
+2. Ative **Authentication → Sign-in method → Google**.
+3. Ative **Firestore Database** (modo produção).
+4. Em **Firestore → Regras**, use o modelo em [`firestore.rules.example`](./firestore.rules.example) substituindo pelos dois e-mails Google do casal:
+   ```text
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /{document=**} {
+         allow read, write: if request.auth != null
+           && request.auth.token.email in [
+             "pessoa1@exemplo.com",
+             "pessoa2@exemplo.com"
+           ];
+       }
+     }
+   }
+   ```
+5. Em **Configurações do projeto → Seus apps → Web**, copie o objeto `firebaseConfig` e:
+   - atualize `src/firebase-config.js` (veja [`firebase-config.example.js`](./firebase-config.example.js)) e o `projectId` em `.firebaserc`; **ou**
+   - cole o JSON diretamente na aba **Dados & Sync** do próprio app em execução.
+
+> **Privacidade:** arquivos como `dados.json`, `firestore.rules` e `.env*` já estão no `.gitignore` para evitar versionamento acidental de dados pessoais.
+
+### 5. Publicação e Deploy Automático (GitHub Actions + Firebase Hosting)
+
+#### Opção A — Deploy automático no Firebase Hosting via GitHub Actions
+
+1. No **Firebase Console**, vá em **Configurações do projeto → Contas de serviço** e clique em **Gerar nova chave privada** (baixa um `.json`).
+2. No seu repositório no GitHub, vá em **Settings → Secrets and variables → Actions → New repository secret**:
+   - **Name:** `FIREBASE_SERVICE_ACCOUNT_VASFINANCAS`
+   - **Secret:** cole todo o conteúdo do `.json` baixado (apague o arquivo local depois).
+3. No arquivo `.github/workflows/deploy.yml`, atualize `projectId` para o ID do seu projeto Firebase.
+4. A cada push na branch `main`, o GitHub Actions rodará `npm test` e publicará automaticamente no Firebase Hosting.
+
+#### Opção B — Hospedagem estática gratuita (sem Firebase Hosting)
+
+Como o projeto é 100% estático e sem passo de build, você também pode publicar gratuitamente no **GitHub Pages**, **Vercel** ou **Cloudflare Pages** apontando para a raiz do repositório.
+
+---
+
+## Roadmap
+
+Veja os planos de evolução do produto em [`ROADMAP.md`](./ROADMAP.md). Contribuições via Pull Request são bem-vindas!
+
+---
+
+## Aviso
+
+Projeto pessoal open-source, sem vínculo oficial com o Club de Regatas Vasco da Gama.
